@@ -1,97 +1,40 @@
+"""
+Dino Jump - graphical desktop game
+Requires Python 3 with Tkinter (normally included with the Windows installer).
+Controls: SPACE / UP = jump, R = restart, ESC = quit.
+"""
 
-import msvcrt
-import time
-import os
+import tkinter as tk
+import random
 
-WIDTH = 50
-JUMP_DURATION = 10
+WIDTH = 800
+HEIGHT = 360
+GROUND_Y = 285
 
-def clear_screen():
-    os.system("cls")
+class DinoGame:
+    def __init__(self, root):
+        self.root = root
+        self.root.title("Dino Jump")
+        self.root.resizable(False, False)
 
-def draw_frame(dino_row, cactus_pos, score):
-    clear_screen()
-    print(f"  SCORE: {score}")
-    print("  " + "-" * WIDTH)
+        self.canvas = tk.Canvas(
+            root, width=WIDTH, height=HEIGHT,
+            bg="#f7f7f7", highlightthickness=0
+        )
+        self.canvas.pack()
 
-    for row in range(2, -1, -1):
-        line = [" "] * WIDTH
+        self.canvas.bind("<space>", self.jump)
+        self.canvas.bind("<Up>", self.jump)
+        self.canvas.bind("<KeyPress-r>", self.restart)
+        self.canvas.bind("<KeyPress-R>", self.restart)
+        self.canvas.bind("<Escape>", lambda event: self.root.destroy())
+        self.canvas.focus_set()
 
-        if row == dino_row:
-            line[2] = "T"
-            line[3] = "r"
+        self.restart()
+        self.tick()
 
-        if row == 0 and 0 <= cactus_pos < WIDTH:
-            line[cactus_pos] = "^"
-
-        print("  " + "".join(line))
-
-    print("  " + "-" * WIDTH)
-    print("\n  [SPACE] = Jump    [Q] = Quit")
-
-def main():
-    score = 0
-    cactus_pos = WIDTH - 1
-    jump_frame = 0
-    speed = 0.07
-
-    print("================================")
-    print("       DINO JUMP GAME")
-    print("================================")
-    print("\nPress any key to start...")
-    msvcrt.getch()
-
-    while True:
-        if msvcrt.kbhit():
-            key = msvcrt.getch()
-
-            if key in (b" ", b"w", b"W"):
-                if jump_frame == 0:
-                    jump_frame = 1
-
-            elif key in (b"q", b"Q"):
-                print("\nThanks for playing!")
-                return
-
-        if jump_frame == 0:
-            dino_row = 0
-        else:
-            half = JUMP_DURATION // 2
-
-            if jump_frame <= half:
-                dino_row = min(2, (jump_frame * 2) // half + 1)
-            else:
-                dino_row = min(
-                    2,
-                    ((JUMP_DURATION - jump_frame) * 2) // half + 1
-                )
-
-            jump_frame += 1
-
-            if jump_frame > JUMP_DURATION:
-                jump_frame = 0
-                dino_row = 0
-
-        cactus_pos -= 1
-
-        if cactus_pos < 0:
-            cactus_pos = WIDTH - 1
-            score += 1
-            speed = max(0.03, speed - 0.002)
-
-        if cactus_pos in (2, 3) and dino_row == 0:
-            draw_frame(dino_row, cactus_pos, score)
-            print("\n  *** CRASH! GAME OVER! ***")
-            print(f"  FINAL SCORE: {score}")
-            print("\n  Press any key to exit...")
-            msvcrt.getch()
-            return
-
-        draw_frame(dino_row, cactus_pos, score)
-        time.sleep(speed)
-
-if __name__ == "__main__":
-    try:
-        main()
-    except KeyboardInterrupt:
-        print("\nGame interrupted. Bye!")
+    def restart(self, event=None):
+        self.score = 0
+        self.speed = 7
+        self.dino_y = GROUND_Y - 48
+        self.dino_vy = 0
